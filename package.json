@@ -1,0 +1,14 @@
+{
+  "name": "rudra",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "echo \"Top-level project. Run frontend or backend separately.\"",
+    "test": "echo \"No top-level tests configured\" && exit 0"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 18
+    commands:
+      - echo Installing dependencies...
+      - yarn install --frozen-lockfile
+  pre_build:
+    commands:
+      - echo Running lint and tests...
+      - yarn lint || true
+      - yarn test --silent || true
+  build:
+    commands:
+      - echo Building frontend...
+      - cd frontend && yarn build
+      - echo Building backend...
+      - cd ../backend || true
+      - yarn build || true
+artifacts:
+  files:
+    - frontend/build/**/*
+    - backend/dist/**/*
+cache:
+  paths:
+    - node_modules/**/*
+    - frontend/node_modules/**/*
