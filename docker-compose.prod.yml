@@ -1,31 +1,60 @@
 version: '3.8'
 
 services:
-  db:
-    image: postgres:15
-    restart: always
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-rudra}
-      POSTGRES_USER: ${POSTGRES_USER:-rudra}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password}
-    volumes:
-      - db_data:/var/lib/postgresql/data
-
+  # Backend API
   backend:
-    image: yourregistry/rudra-backend:${BACKEND_TAG:-latest}
-    restart: always
+    image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${IMAGE_REPO_NAME_BACKEND}:latest
+    container_name: rudra-backend-prod
+    restart: unless-stopped
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-    depends_on:
-      - db
+      - MONGO_URL=${MONGO_URL}
+      - DB_NAME=${DB_NAME}
+      - CORS_ORIGINS=${CORS_ORIGINS}
+      - ENVIRONMENT=production
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+    ports:
+      - "8000:8000"
+    networks:
+      - rudra-network
+    logging:
+      driver: awslogs
+      options:
+        awslogs-group: /ecs/rudra-backend
+        awslogs-region: ${AWS_DEFAULT_REGION}
+        awslogs-stream-prefix: backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
+  # Frontend Application  
   frontend:
-    image: yourregistry/rudra-frontend:${FRONTEND_TAG:-latest}
-    restart: always
+    image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${IMAGE_REPO_NAME_FRONTEND}:latest
+    container_name: rudra-frontend-prod
+    restart: unless-stopped
     environment:
-      REACT_APP_API_URL: ${REACT_APP_API_URL}
+      - REACT_APP_BACKEND_URL=${BACKEND_URL}
+    ports:
+      - "80:80"
+    networks:
+      - rudra-network
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        awslogs-group: /ecs/rudra-frontend
+        awslogs-region: ${AWS_DEFAULT_REGION}
+        awslogs-stream-prefix: frontend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-volumes:
-  db_data:
+networks:
+  rudra-network:
+    driver: bridge

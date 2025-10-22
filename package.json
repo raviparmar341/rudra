@@ -1,14 +1,45 @@
 {
-  "name": "rudra",
-  "version": "0.1.0",
-  "private": true,
+  "name": "rudra-enterprises",
+  "version": "1.0.0",
+  "description": "Modern packaging & office supplies website for Rudra Enterprises",
   "scripts": {
-    "start": "echo \"Top-level project. Run frontend or backend separately.\"",
-    "test": "echo \"No top-level tests configured\" && exit 0"
+    "dev": "docker-compose up -d",
+    "dev:logs": "docker-compose logs -f",
+    "dev:down": "docker-compose down",
+    "build": "docker-compose -f docker-compose.prod.yml build",
+    "deploy:staging": "./scripts/deploy.sh staging ap-south-1",
+    "deploy:production": "./scripts/deploy.sh production ap-south-1",
+    "infra:plan": "cd terraform && terraform plan",
+    "infra:deploy": "cd terraform && terraform apply",
+    "k8s:deploy": "kubectl apply -f k8s-deployment.yml",
+    "test": "cd frontend && yarn test && cd ../backend && python -m pytest",
+    "lint": "cd frontend && yarn lint && cd ../backend && flake8 .",
+    "format": "cd frontend && yarn format && cd ../backend && black ."
   },
-  "workspaces": [
-    "frontend",
-    "backend"
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rudra-enterprises/website.git"
+  },
+  "keywords": [
+    "packaging",
+    "office-supplies",
+    "cello-tape",
+    "bubble-wrap",
+    "react",
+    "fastapi",
+    "mongodb",
+    "aws",
+    "docker",
+    "kubernetes"
   ],
-  "license": "MIT"
+  "author": "Rudra Enterprises",
+  "license": "PROPRIETARY",
+  "engines": {
+    "node": ">=18.0.0",
+    "python": ">=3.11.0"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "concurrently": "^7.6.0"
+  }
 }

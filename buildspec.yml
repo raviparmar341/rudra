@@ -1,29 +1,55 @@
 version: 0.2
 
 phases:
-  install:
-    runtime-versions:
-      nodejs: 18
-    commands:
-      - echo Installing dependencies...
-      - yarn install --frozen-lockfile
   pre_build:
     commands:
-      - echo Running lint and tests...
-      - yarn lint || true
-      - yarn test --silent || true
+      - echo Logging in to Amazon ECR...
+      - aws --version
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - REPOSITORY_URI_FRONTEND=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME_FRONTEND
+      - REPOSITORY_URI_BACKEND=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPO_NAME_BACKEND
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - IMAGE_TAG_FRONTEND=frontend-${COMMIT_HASH:=latest}
+      - IMAGE_TAG_BACKEND=backend-${COMMIT_HASH:=latest}
   build:
     commands:
-      - echo Building frontend...
-      - cd frontend && yarn build
-      - echo Building backend...
-      - cd ../backend || true
-      - yarn build || true
+      - echo Build started on `date`
+      - echo Building the Docker images...
+      
+      # Build Frontend
+      - cd frontend
+      - echo Building frontend Docker image...
+      - docker build -t $REPOSITORY_URI_FRONTEND:latest .
+      - docker tag $REPOSITORY_URI_FRONTEND:latest $REPOSITORY_URI_FRONTEND:$IMAGE_TAG_FRONTEND
+      - cd ..
+      
+      # Build Backend
+      - cd backend
+      - echo Building backend Docker image...
+      - docker build -t $REPOSITORY_URI_BACKEND:latest .
+      - docker tag $REPOSITORY_URI_BACKEND:latest $REPOSITORY_URI_BACKEND:$IMAGE_TAG_BACKEND
+      - cd ..
+      
+  post_build:
+    commands:
+      - echo Build completed on `date`
+      - echo Pushing the Docker images...
+      
+      # Push Frontend
+      - docker push $REPOSITORY_URI_FRONTEND:latest
+      - docker push $REPOSITORY_URI_FRONTEND:$IMAGE_TAG_FRONTEND
+      
+      # Push Backend  
+      - docker push $REPOSITORY_URI_BACKEND:latest
+      - docker push $REPOSITORY_URI_BACKEND:$IMAGE_TAG_BACKEND
+      
+      # Create image definitions file for ECS
+      - printf '[{"name":"rudra-frontend","imageUri":"%s"},{"name":"rudra-backend","imageUri":"%s"}]' $REPOSITORY_URI_FRONTEND:$IMAGE_TAG_FRONTEND $REPOSITORY_URI_BACKEND:$IMAGE_TAG_BACKEND > imagedefinitions.json
+      - cat imagedefinitions.json
+
 artifacts:
   files:
-    - frontend/build/**/*
-    - backend/dist/**/*
-cache:
-  paths:
-    - node_modules/**/*
-    - frontend/node_modules/**/*
+    - imagedefinitions.json
+    - docker-compose.prod.yml
+    - k8s-deployment.yml
+  name: RudraEnterpriseBuild

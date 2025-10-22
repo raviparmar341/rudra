@@ -31,6 +31,8 @@ dist/
 ._*
 .Spotlight-V100
 .Trashes
+ehthumbs.db
+Thumbs.db
 
 # Git
 .git/
@@ -53,9 +55,9 @@ buildspec.yml
 
 # Terraform
 terraform/
+*.tf
 *.tfstate
 *.tfvars
-.terraform/
 
 # Kubernetes
 k8s-*.yml
@@ -67,34 +69,30 @@ scripts/
 # Logs
 logs/
 *.log
-*.log.*
 
 # Runtime data
 pids/
 *.pid
 *.seed
 *.pid.lock
-tmp/
-temp/
-.cache/
+
+# Coverage directory used by tools like istanbul
 coverage/
 
 # Dependency directories
 jspm_packages/
-node_modules/
 
-# Optional npm cache
+# Optional npm cache directory
 .npm
 
 # Optional REPL history
 .node_repl_history
 
-# Output of `npm pack`
+# Output of 'npm pack'
 *.tgz
 
-# Yarn integrity
+# Yarn Integrity file
 .yarn-integrity
-.yarn
 
 # Environment variables
 .env
@@ -106,6 +104,10 @@ node_modules/
 # Test files
 tests/
 test/
-.tests_/
+__tests__/
 *.test.*
 *.spec.*
+
+# Temporary files
+tmp/
+temp/
